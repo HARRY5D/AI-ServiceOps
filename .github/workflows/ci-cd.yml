@@ -111,6 +111,12 @@ jobs:
           timeout: 120s
           script: |
             set -e
+            
+            # Clone repository if it doesn't exist
+            if [ ! -d "~/ai-serviceops" ]; then
+              git clone https://github.com/HARRY5D/AI-ServiceOps.git ~/ai-serviceops
+            fi
+            
             cd ~/ai-serviceops
 
             # Pull latest code
