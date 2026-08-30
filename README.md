@@ -7,19 +7,19 @@
 ## Architecture
 
 ```
-GitHub Actions (CI/CD)
-       │
-       ▼
+ GitHub Actions (CI/CD)
+         │
+         ▼
 Docker Build → ghcr.io
-       │
-       ▼
-Kubernetes / EC2 (Terraform)
-       │
-  ┌────┴────────────────┐
-  ▼                     ▼
+         │
+         ▼
+     Kubernetes / EC2 (Terraform)
+         │
+  ┌──────┴────────────────┐
+  ▼                       ▼
 FastAPI AI          Prometheus + Grafana
   │                     │
-  └──── AI Incident Agent (Gemini)
+  AI Incident Agent (Gemini)
               │
               ▼
      Structured Incident Analysis
