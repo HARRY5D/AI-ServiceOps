@@ -280,12 +280,3 @@ bash scripts/health_check.sh
 Checks: container running, HTTP 200, response latency < 2s, Prometheus target up.
 
 ---
-
-## Resume Bullets
-
-> **AI ServiceOps Platform** | Python, FastAPI, Docker, AWS, Kubernetes, Terraform, GitHub Actions, Prometheus, Grafana
-
-- Built and containerized a FastAPI-based AI service and implemented CI/CD with GitHub Actions for automated testing, Docker image builds, and deployment to AWS EC2.
-- Provisioned AWS infrastructure using Terraform (VPC, EC2, security groups) and deployed the service on Kubernetes with health checks, resource limits, HPA, and rolling update strategy.
-- Implemented Prometheus and Grafana monitoring for application latency, request volume, error rates, resource utilization, and container health with automated alerting.
-- Developed a Gemini-powered incident analysis agent that aggregates service metrics and logs to identify root causes and recommend remediation — demonstrated via a live incident simulation pipeline.
