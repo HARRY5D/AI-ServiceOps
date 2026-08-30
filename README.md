@@ -99,30 +99,45 @@ curl -X POST localhost:8000/predict \
 ```
 
 ### Example: Incident Analysis
+
+Instead of raw curl commands, use the included CLI tool for a beautifully formatted incident report.
+
 ```bash
-curl -X POST localhost:8000/incident/analyze \
-  -H "Content-Type: application/json" \
-  -d '{
-    "metrics": {"cpu_percent": 91, "memory_percent": 87, "error_rate_pct": 24},
-    "logs": ["ERROR: MemoryError", "WARNING: container restart #4"],
-    "deployment_info": {"image": "v1.4", "replicas": 2, "restart_count": 4},
-    "service_status": {"uptime_seconds": 1800, "healthy_pods": 1, "total_pods": 2}
-  }'
+# Against local stack
+python scripts/incident_cli.py
+
+# Against EC2 server
+python scripts/incident_cli.py --host http://<your-ec2-ip>:8000
+
+# Watch mode (auto-refresh every 30s)
+python scripts/incident_cli.py --watch
 ```
 
-Response:
-```json
-{
-  "severity": "critical",
-  "summary": "Memory exhaustion after deployment v1.4 causing 24% HTTP 500 error rate.",
-  "probable_cause": "Application container exceeding memory limits under concurrent load.",
-  "evidence": ["Memory at 87%", "Container restart count: 4", "HTTP 500 at 24%"],
-  "recommendations": [
-    "Scale deployment: kubectl scale deployment ai-service --replicas=4",
-    "Increase memory limit in k8s/deployment.yaml from 512Mi to 1Gi",
-    "Consider rollback: kubectl rollout undo deployment/ai-service"
-  ]
-}
+**Output:**
+```text
+════════════════════════════════════════════════════════════════
+  AI SERVICEOPS — INCIDENT REPORT
+════════════════════════════════════════════════════════════════
+  ID         a1b2-c3d4-...
+  Analyzed   2026-08-30 12:45:00 UTC
+────────────────────────────────────────────────────────────────
+
+  Severity     HIGH
+
+  SUMMARY
+  Container memory exceeded limit — OOMKilled
+
+  ROOT CAUSE
+  Process exhausted heap; JVM not bounded by -Xmx
+
+  EVIDENCE
+  • active_requests: 47
+  • OOMKilled in last 5 minutes
+
+  RECOMMENDED ACTIONS
+  • [1] Set explicit memory limits in docker-compose.yml
+  • [2] Restart container: docker compose restart ai-service
+════════════════════════════════════════════════════════════════
 ```
 
 ---
