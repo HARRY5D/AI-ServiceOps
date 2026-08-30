@@ -111,26 +111,43 @@ jobs:
           timeout: 120s
           script: |
             set -e
-            
-            # Clone repository if it doesn't exist
-            if [ ! -d "~/ai-serviceops" ]; then
-              git clone https://github.com/HARRY5D/AI-ServiceOps.git ~/ai-serviceops
-            fi
-            
-            cd ~/ai-serviceops
 
-            # Pull latest code
+            # ── 1. Install Docker Compose v2 plugin if not present ──────────────
+            if ! docker compose version &>/dev/null; then
+              DOCKER_CONFIG=${DOCKER_CONFIG:-$HOME/.docker}
+              mkdir -p "$DOCKER_CONFIG/cli-plugins"
+              curl -SL https://github.com/docker/compose/releases/download/v2.27.1/docker-compose-linux-x86_64 \
+                -o "$DOCKER_CONFIG/cli-plugins/docker-compose"
+              chmod +x "$DOCKER_CONFIG/cli-plugins/docker-compose"
+            fi
+            echo "Docker Compose: $(docker compose version)"
+
+            # ── 2. Clone repository if it doesn't exist ─────────────────────────
+            if [ ! -d "$HOME/ai-serviceops" ]; then
+              git clone https://github.com/HARRY5D/AI-ServiceOps.git "$HOME/ai-serviceops"
+            fi
+            cd "$HOME/ai-serviceops"
+
+            # ── 3. Pull latest code ──────────────────────────────────────────────
             git fetch origin main
             git reset --hard origin/main
 
-            # Login to GHCR and pull new image
+            # ── 4. Write .env so the container gets the API key ─────────────────
+            cat > .env <<EOF
+            GEMINI_API_KEY=${{ secrets.GEMINI_API_KEY }}
+            APP_ENV=production
+            APP_PORT=8000
+            LOG_LEVEL=info
+            EOF
+
+            # ── 5. Login to GHCR and pull new image ─────────────────────────────
             echo "${{ secrets.GITHUB_TOKEN }}" | \
               docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
             docker compose pull ai-service
             docker compose up -d --force-recreate ai-service
 
-            # Wait and verify
+            # ── 6. Wait and verify health ────────────────────────────────────────
             sleep 15
             HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/health)
             if [ "$HTTP_CODE" != "200" ]; then
