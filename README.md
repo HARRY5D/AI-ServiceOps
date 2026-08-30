@@ -25,7 +25,7 @@ FastAPI AI          Prometheus + Grafana
      Structured Incident Analysis
      { severity, cause, recommendations }
 ```
-
+ 
 ## Tech Stack
 
 | Layer | Technology |
