@@ -44,7 +44,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           APP_ENV: test
-        run: pytest tests/ -v --tb=short --no-header
+        run: python -m pytest tests/ -v --tb=short --no-header
 
   # ── Job 2: Build and push Docker image ───────────────────────────────────────
   build-and-push:
