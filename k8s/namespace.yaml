@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-serviceops
+  labels:
+    app.kubernetes.io/name: ai-serviceops
+    app.kubernetes.io/managed-by: kubectl

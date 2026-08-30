@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ai-service-config
+  namespace: ai-serviceops
+  labels:
+    app: ai-service
+data:
+  APP_ENV: "production"
+  LOG_LEVEL: "info"
+  PROMETHEUS_URL: "http://prometheus:9090"

@@ -1,0 +1,9 @@
+# Copy this file to terraform.tfvars and fill in your values.
+# terraform.tfvars is gitignored — never commit it.
+
+aws_region      = "us-east-1"
+instance_type   = "t3.micro"
+key_name        = "ai-serviceops"       # must match ~/.ssh/ai-serviceops.pub
+project_name    = "ai-serviceops"
+github_username = "YOUR_GITHUB_USERNAME"
+repo_name       = "ai-serviceops"

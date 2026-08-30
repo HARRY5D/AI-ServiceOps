@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-service
+  namespace: ai-serviceops
+  labels:
+    app: ai-service
+spec:
+  selector:
+    app: ai-service
+  type: NodePort
+  ports:
+    - name: http
+      protocol: TCP
+      port: 8000          # ClusterIP port
+      targetPort: 8000    # Container port
+      nodePort: 30800     # External port on the Node (30000-32767)

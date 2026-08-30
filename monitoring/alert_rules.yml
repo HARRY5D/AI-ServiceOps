@@ -1,0 +1,72 @@
+groups:
+  - name: ai-service-alerts
+    interval: 15s
+    rules:
+
+      # ── Error rate alert ──────────────────────────────────────────────────────
+      - alert: HighErrorRate
+        expr: |
+          (
+            rate(http_requests_total{status=~"5.."}[5m])
+            /
+            rate(http_requests_total[5m])
+          ) * 100 > 5
+        for: 1m
+        labels:
+          severity: critical
+          service: ai-service
+        annotations:
+          summary: "High HTTP 5xx error rate"
+          description: "Error rate is {{ $value | printf \"%.1f\" }}% (threshold: 5%)"
+          runbook: "Check /predict endpoint logs. Consider rolling back last deployment."
+
+      # ── Latency alert ─────────────────────────────────────────────────────────
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            rate(http_request_duration_seconds_bucket[5m])
+          ) > 1.0
+        for: 2m
+        labels:
+          severity: warning
+          service: ai-service
+        annotations:
+          summary: "High P95 response latency"
+          description: "P95 latency is {{ $value | printf \"%.2f\" }}s (threshold: 1.0s)"
+          runbook: "Check Gemini API latency and active_requests gauge."
+
+      # ── Service down alert ────────────────────────────────────────────────────
+      - alert: ServiceDown
+        expr: up{job="ai-service"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: ai-service
+        annotations:
+          summary: "AI service is unreachable"
+          description: "Prometheus cannot scrape ai-service /metrics endpoint."
+          runbook: "Run: docker compose ps | Check container logs: docker compose logs ai-service"
+
+      # ── High memory usage ────────────────────────────────────────────────────
+      - alert: HighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 3m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "High host memory utilization"
+          description: "Memory usage is {{ $value | printf \"%.1f\" }}% (threshold: 85%)"
+
+      # ── High CPU usage ───────────────────────────────────────────────────────
+      - alert: HighCPUUsage
+        expr: |
+          100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 3m
+        labels:
+          severity: warning
+          service: host
+        annotations:
+          summary: "High host CPU utilization"
+          description: "CPU usage is {{ $value | printf \"%.1f\" }}% (threshold: 85%)"

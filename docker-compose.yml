@@ -1,0 +1,135 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# AI ServiceOps Platform — Local Development Stack
+#
+# Start everything:   docker compose up -d --build
+# View logs:          docker compose logs -f ai-service
+# Stop:               docker compose down
+#
+# Services:
+#   ai-service    → localhost:8000   (FastAPI + /metrics)
+#   prometheus    → localhost:9090
+#   grafana       → localhost:3000   (admin/admin)
+#   node-exporter → localhost:9100
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── FastAPI AI service ──────────────────────────────────────────────────────
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-service
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - APP_ENV=development
+      - LOG_LEVEL=info
+      - PROMETHEUS_URL=http://prometheus:9090
+      - SERVICE_URL=http://ai-service:8000
+      - MCP_TRANSPORT=stdio
+      - MCP_SERVER_URL=http://mcp-server:8001/sse
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - monitoring
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ── MCP Server (SSE mode — optional) ────────────────────────────────────────
+  # Only starts with: docker compose --profile sse-mode up
+  # Default mode is stdio (spawned as subprocess inside ai-service).
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mcp-server
+    command: ["python", "-m", "app.mcp_server", "--transport", "sse", "--port", "8001"]
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    environment:
+      - PROMETHEUS_URL=http://prometheus:9090
+      - SERVICE_URL=http://ai-service:8000
+    profiles:
+      - sse-mode
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # ── Prometheus ──────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.52.0
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=7d"
+      - "--web.enable-lifecycle"
+      - "--web.enable-admin-api"
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # ── Grafana ─────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.3
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+  # ── Node Exporter (host CPU/memory/disk metrics) ────────────────────────────
+  node-exporter:
+    image: prom/node-exporter:v1.8.1
+    container_name: node-exporter
+    ports:
+      - "9100:9100"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - "--path.procfs=/host/proc"
+      - "--path.sysfs=/host/sys"
+      - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($|/)"
+    restart: unless-stopped
+    networks:
+      - monitoring
+
+volumes:
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+
+networks:
+  monitoring:
+    driver: bridge
+    name: ai-serviceops-net

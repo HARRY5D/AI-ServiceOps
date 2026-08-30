@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 15s        # How often to scrape targets
+  evaluation_interval: 15s    # How often to evaluate alert rules
+  scrape_timeout: 10s
+
+# Alert rules
+rule_files:
+  - "alert_rules.yml"
+
+# Targets to scrape
+scrape_configs:
+
+  # FastAPI application metrics
+  - job_name: "ai-service"
+    static_configs:
+      - targets: ["ai-service:8000"]
+    metrics_path: "/metrics"
+    scrape_interval: 10s
+
+  # Host system metrics via node-exporter
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["node-exporter:9100"]
+
+  # Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
