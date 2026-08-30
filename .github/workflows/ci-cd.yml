@@ -144,8 +144,11 @@ jobs:
             echo "${{ secrets.GITHUB_TOKEN }}" | \
               docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
+            # Stop and remove ALL existing containers to avoid name conflicts
+            docker compose down --remove-orphans || true
+
             docker compose pull ai-service
-            docker compose up -d --force-recreate ai-service
+            docker compose up -d
 
             # ── 6. Wait and verify health ────────────────────────────────────────
             sleep 15
